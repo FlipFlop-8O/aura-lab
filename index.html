@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1018">
+<title>Aura Lab</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one-column remote — bulb preview, power, colour, brightness, advanced drawer */
+:root{
+  --bg:#f3f4f8; --panel:#ffffff; --fg:#161827; --muted:#61657d; --line:#dfe1ea;
+  --accent:#5b4bff; --ok:#13a36b; --err:#d6334a;
+  --display:"Space Grotesk",system-ui,sans-serif;
+  --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --glow:#ff3df0;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f1018; --panel:#181a26; --fg:#eceefa; --muted:#9a9eb8; --line:#2a2d3e;
+  --accent:#8b7fff; --ok:#3ed39a; --err:#ff6b7f; color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);
+  padding-block:max(20px,env(safe-area-inset-top,0px)) 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:560px;margin:0 auto;display:grid;gap:16px}
+header{display:flex;align-items:center;gap:16px}
+.bulb{width:64px;height:64px;border-radius:50%;flex:none;background:var(--glow);
+  box-shadow:0 0 32px var(--glow),inset 0 -6px 12px rgba(0,0,0,.2);transition:background .2s,box-shadow .2s,opacity .2s}
+.bulb.off{background:var(--line);box-shadow:inset 0 -6px 12px rgba(0,0,0,.15)}
+h1{font:700 1.7rem/1.1 var(--display);margin:0}
+.status{font:500 .85rem var(--mono);color:var(--muted);margin-top:4px}
+.status.ok{color:var(--ok)} .status.err{color:var(--err)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px;min-width:0}
+h2{font:600 .78rem/1 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 .95rem var(--body);border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+button.big{flex:1;min-width:120px;padding:16px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=number]{font:14px var(--mono);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+label{font-size:.85rem;color:var(--muted);display:grid;gap:4px}
+.picker{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+input[type=color]{width:84px;height:84px;border:0;padding:0;background:none;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px}
+.sw{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:14px}
+.adv{display:grid;gap:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+pre{margin:0;font:12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.hint{font-size:.82rem;color:var(--muted);margin:0}
+code{font-family:var(--mono);font-size:.85em}
+label.check{display:flex;gap:8px;align-items:center;color:var(--fg)}
+label.check input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.preset{font:500 .85rem var(--body);padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);display:flex;align-items:center;gap:8px}
+.preset i{display:block;width:34px;height:10px;border-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;min-height:44px}
+.chip{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);padding:0;position:relative;cursor:pointer}
+.chip span{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--panel);color:var(--fg);border:1px solid var(--line);font:600 12px/18px var(--body);text-align:center}
+.chip.now{outline:3px solid var(--accent);outline-offset:2px}
+input.mini{width:44px;height:44px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg label{display:flex;justify-content:center;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:10px 6px;color:var(--fg);cursor:pointer}
+.seg label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.seg input{accent-color:var(--accent);margin:0}
+#seqBtn.running{background:var(--err)}
+@media (prefers-reduced-motion: reduce){.bulb{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="bulb" id="bulb"></div>
+    <div>
+      <h1>Aura Lab</h1>
+      <div class="status" id="status">Nie połączono</div>
+    </div>
+  </header>
+
+  <section>
+    <div class="row">
+      <button id="connect" class="big">Połącz z żarówką</button>
+      <button id="disconnect" class="ghost" hidden>Rozłącz</button>
+    </div>
+    <label class="check"><input type="checkbox" id="autoConn" checked> Łącz automatycznie i wracaj po zerwaniu połączenia</label>
+    <div class="row">
+      <button id="on" class="big ghost" disabled>Włącz</button>
+      <button id="off" class="big ghost" disabled>Wyłącz</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Kolor</h2>
+    <div class="picker">
+      <input type="color" id="color" value="#ff3df0" aria-label="Kolor">
+      <label>Jasność <span id="brVal">100%</span>
+        <input type="range" id="bright" min="1" max="100" value="100">
+      </label>
+    </div>
+    <div class="swatches" id="swatches"></div>
+  </section>
+
+  <section>
+    <div class="row" style="justify-content:space-between">
+      <h2>Sekwencja</h2>
+      <span class="hint" id="seqState">zatrzymana</span>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <input type="color" id="addColor" value="#00c8ff" aria-label="Kolor do dodania" class="mini">
+      <button class="ghost" id="addBtn">Dodaj kolor</button>
+    </div>
+    <label>Czas przejścia: <span id="spdVal">3 s</span>
+      <input type="range" id="speed" min="0.5" max="20" step="0.5" value="3">
+    </label>
+    <div class="seg" role="radiogroup" aria-label="Tryb przejścia">
+      <label><input type="radio" name="mode" value="fade" checked> Płynnie</label>
+      <label><input type="radio" name="mode" value="jump"> Skoki</label>
+      <label><input type="radio" name="mode" value="random"> Losowa kolejność</label>
+    </div>
+    <button id="seqBtn" class="big" disabled>Start sekwencji</button>
+    <p class="hint">Telefon ma mieć włączony ekran z otwartą stroną. Gdy przeglądarka idzie w tło, Chrome zwalnia stronę i sekwencja zaczyna się zacinać.</p>
+  </section>
+
+  <details id="advBox">
+    <summary>Zaawansowane</summary>
+    <div class="adv">
+      <div class="grid2">
+        <label>Nazwa sieci
+          <input type="text" id="netName" value="adata" autocomplete="off">
+        </label>
+        <label>Hasło sieci
+          <input type="text" id="netPass" value="00000" autocomplete="off">
+        </label>
+      </div>
+      <label>ID urządzenia (0 = wszystkie żarówki, 32769 = pierwsza sparowana)
+        <input type="number" id="dest" value="0" min="0" max="65535">
+      </label>
+      <p class="hint">Klucz szyfrowania liczony jest z <code>nazwa:hasło</code> tak samo jak w oficjalnej apce ADATA (CSRmesh). Wpisz tu swoje, jeśli kiedyś je zmienisz.</p>
+      <pre id="log">Gotowe.</pre>
+      <div class="row"><button class="ghost" id="copyLog">Kopiuj log</button><button class="ghost" id="clearLog">Wyczyść</button></div>
+    </div>
+  </details>
+
+  <button id="installBtn" class="ghost" hidden>Zainstaluj jako aplikację</button>
+
+  <p class="hint">Działa w Chrome lub Edge na Androidzie i komputerze z Bluetooth. iPhone nie obsługuje Web Bluetooth. Zamknij oficjalną apkę ADATA przed połączeniem.</p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const SVC = 0xfef1;
+const UUID_CONT = "c4edc000-9daf-11e3-8003-00025b000b00";
+const UUID_DONE = "c4edc000-9daf-11e3-8004-00025b000b00";
+let device=null, chCont=null, chDone=null, keyBytes=null, keyFor="", busy=Promise.resolve(), lastSend=0, pending=null;
+
+function log(m){const l=$("log");l.textContent+="\n"+new Date().toLocaleTimeString()+"  "+m;l.scrollTop=l.scrollHeight}
+function status(t,c){const s=$("status");s.textContent=t;s.className="status "+(c||"")}
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join(" ");
+function store(k,v){try{localStorage.setItem("aura."+k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem("aura."+k)}catch(e){return null}}
+
+/* ---------- CSRmesh crypto (odtworzone z apki ADATA / CSR SDK) ---------- */
+const enc=new TextEncoder();
+async function networkKey(passphrase){
+  // SHA-256(passphrase + "\0MCP"), ostatnie 16 bajtów, odwrócone
+  const d=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(passphrase+"\u0000MCP")));
+  return d.slice(16).reverse();
+}
+async function aesBlock(key,block){
+  // AES-ECB jednego bloku = AES-CBC z zerowym IV, pierwszy blok wyniku
+  const k=await crypto.subtle.importKey("raw",key,{name:"AES-CBC"},false,["encrypt"]);
+  const out=new Uint8Array(await crypto.subtle.encrypt({name:"AES-CBC",iv:new Uint8Array(16)},k,block));
+  return out.slice(0,16);
+}
+async function hmac8(key,data){
+  const k=await crypto.subtle.importKey("raw",key,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const m=new Uint8Array(await crypto.subtle.sign("HMAC",k,data));
+  return m.slice(24).reverse();
+}
+async function buildPacket(key,seq,payload){
+  // nagłówek: seq (3B LE) + źródło 0x8000 (LE)
+  const head=new Uint8Array([seq&255,(seq>>8)&255,(seq>>16)&255,0x00,0x80]);
+  const iv=new Uint8Array(16); iv.set(head.slice(0,3),0); iv[4]=0x00; iv[5]=0x80;
+  const ks=await aesBlock(key,iv);
+  const body=payload.map((b,i)=>b^ks[i]);
+  const signed=new Uint8Array(8+5+body.length); signed.set(head,8); signed.set(body,13);
+  const mac=await hmac8(key,signed);
+  const pkt=new Uint8Array(5+body.length+8+1);
+  pkt.set(head,0); pkt.set(body,5); pkt.set(mac,5+body.length); pkt[pkt.length-1]=0xff;
+  return pkt;
+}
+// Komenda Light model 0x8A, podtyp 0x02 (setRgb bez potwierdzenia):
+// dest(2) 8A 02 tryb a b c czas(2)  — tryb 0 = RGB, tryb 4 = zasilanie (a=0x80 wł / 0x00 wył)
+function lightCmd(dest,mode,a,b,c){
+  return new Uint8Array([dest&255,(dest>>8)&255,0x8a,0x02,mode,a,b,c,0,0]);
+}
+function nextSeq(){
+  let s=parseInt(load("seq")||"0",10);
+  if(!s) s=Math.floor(Math.random()*0x7fffff)+1;
+  s=(s+1)&0xffffff; if(!s) s=1; store("seq",s); return s;
+}
+async function getKey(){
+  const p=$("netName").value.trim().toLowerCase()+":"+$("netPass").value.trim();
+  if(p!==keyFor){keyBytes=await networkKey(p);keyFor=p;}
+  return keyBytes;
+}
+async function writeChar(ch,data){
+  // zapis z potwierdzeniem: wolniejszy o kilka ms, ale żaden pakiet nie ginie po drodze
+  if(ch.properties.write&&ch.writeValueWithResponse) return ch.writeValueWithResponse(data);
+  if(ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse) return ch.writeValueWithoutResponse(data);
+  return ch.writeValue(data);
+}
+function send(payload,label){
+  busy=busy.then(async()=>{
+    if(!chDone) return;
+    try{
+      const pkt=await buildPacket(await getKey(),nextSeq(),payload);
+      if(pkt.length>20){await writeChar(chCont,pkt.slice(0,20));await writeChar(chDone,pkt.slice(20));}
+      else await writeChar(chDone,pkt);
+      log("→ "+label+"  ["+hex(pkt)+"]");
+    }catch(e){log("Błąd wysyłania: "+e.message)}
+  });
+  return busy;
+}
+
+/* ---------- połączenie ---------- */
+let wantConnected=false, retryTimer=null, attempt=0, resumeSeq=false, linking=false;
+const autoOn=()=>$("autoConn").checked;
+
+// ręczne parowanie: okno wyboru urządzenia (wymaga kliknięcia)
+async function connect(){
+  if(!navigator.bluetooth){status("Brak Web Bluetooth. Otwórz w Chrome lub Edge.","err");return}
+  try{
+    const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:"ADATA"},{services:[SVC]}],optionalServices:[SVC]});
+    useDevice(d);
+    wantConnected=true; attempt=0;
+    await link();
+  }catch(e){status(e.message,"err");log("Błąd: "+e.message)}
+}
+function useDevice(d){
+  if(device===d) return;
+  device=d;
+  device.addEventListener("gattserverdisconnected",onDrop);
+}
+// samo łączenie z już znaną żarówką (działa bez kliknięcia)
+async function link(){
+  if(!device||linking) return;
+  linking=true; clearTimeout(retryTimer);
+  try{
+    status(attempt?`Łączenie ponownie… (próba ${attempt})`:"Łączenie…");
+    const server=await device.gatt.connect();
+    const svc=await server.getPrimaryService(SVC);
+    chCont=await svc.getCharacteristic(UUID_CONT);
+    chDone=await svc.getCharacteristic(UUID_DONE);
+    attempt=0;
+    status("Połączono: "+(device.name||"żarówka"),"ok");
+    log("Połączono z "+(device.name||device.id));
+    setConn(true);
+    if(resumeSeq){resumeSeq=false;startSeq();log("Wznowiono sekwencję")}
+  }catch(e){
+    log("Nie udało się połączyć: "+e.message);
+    scheduleRetry();
+  }finally{linking=false}
+}
+function scheduleRetry(){
+  if(!wantConnected||!autoOn()){status("Rozłączono","err");return}
+  attempt++;
+  const wait=Math.min(15,2**Math.min(attempt-1,4)); // 1, 2, 4, 8, 15 s…
+  status(`Brak połączenia, ponawiam za ${wait} s (próba ${attempt})`,"err");
+  retryTimer=setTimeout(link,wait*1000);
+}
+function onDrop(){
+  if(seqTimer) resumeSeq=true;
+  setConn(false);
+  log("Połączenie zerwane");
+  if(wantConnected) scheduleRetry(); else status("Rozłączono","err");
+}
+function disconnect(){
+  wantConnected=false; resumeSeq=false; clearTimeout(retryTimer); attempt=0;
+  device?.gatt?.connected ? device.gatt.disconnect() : (setConn(false),status("Rozłączono"));
+}
+// przy otwarciu strony: szukaj żarówki, na którą już kiedyś pozwoliłeś
+async function autoStart(){
+  if(!autoOn()||!navigator.bluetooth?.getDevices) return;
+  try{
+    const list=await navigator.bluetooth.getDevices();
+    const d=list.find(x=>(x.name||"").startsWith("ADATA"))||list[0];
+    if(!d) return;
+    useDevice(d); wantConnected=true; attempt=0;
+    log("Znaleziono zapamiętaną żarówkę: "+(d.name||d.id));
+    // gdy żarówka jest poza zasięgiem, poczekaj aż się odezwie
+    if(d.watchAdvertisements){
+      d.addEventListener("advertisementreceived",()=>{if(!d.gatt.connected&&wantConnected&&!linking){attempt=0;link()}});
+      d.watchAdvertisements().catch(()=>{});
+    }
+    link();
+  }catch(e){log("Auto-łączenie niedostępne: "+e.message)}
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&wantConnected&&device&&!device.gatt.connected&&!linking){attempt=0;link()}
+});
+function setConn(on){
+  if(!on){chCont=chDone=null}
+  ["on","off","seqBtn"].forEach(i=>$(i).disabled=!on);
+  if(!on&&seqTimer) stopSeq();
+  $("connect").hidden=on||wantConnected&&!!device; $("disconnect").hidden=!(on||wantConnected);
+}
+
+/* ---------- sterowanie ---------- */
+const dest=()=>Math.max(0,Math.min(65535,parseInt($("dest").value||"0",10)));
+function rgbNow(){
+  const v=$("color").value,br=$("bright").value/100;
+  return [1,3,5].map(i=>Math.round(parseInt(v.substr(i,2),16)*br));
+}
+function sendColor(){const [r,g,b]=rgbNow();send(lightCmd(dest(),0,r,g,b),`kolor ${r},${g},${b}`);$("bulb").classList.remove("off")}
+function liveColor(){
+  paint(); if(!chDone) return;
+  const now=Date.now(); clearTimeout(pending);
+  if(now-lastSend>150){lastSend=now;sendColor()} else pending=setTimeout(()=>{lastSend=Date.now();sendColor()},150);
+}
+function paint(){
+  $("brVal").textContent=$("bright").value+"%";
+  const b=$("bulb");b.style.setProperty("--glow",$("color").value);b.style.opacity=.3+.7*$("bright").value/100;
+}
+
+["#ff0000","#ff7a00","#ffd000","#00ff6a","#00c8ff","#2a3bff","#a100ff","#ff3df0","#ffb070","#ffffff"].forEach(c=>{
+  const b=document.createElement("button");b.className="sw";b.style.background=c;b.setAttribute("aria-label","Kolor "+c);
+  b.onclick=()=>{$("color").value=c;store("color",c);paint();if(chDone)sendColor()};$("swatches").append(b)});
+
+$("connect").onclick=connect;
+$("disconnect").onclick=disconnect;
+$("autoConn").onchange=()=>{store("auto",$("autoConn").checked?"1":"0");if(!$("autoConn").checked)clearTimeout(retryTimer)};
+$("on").onclick=()=>{send(lightCmd(dest(),4,0x80,0,0),"włącz");$("bulb").classList.remove("off")};
+$("off").onclick=()=>{send(lightCmd(dest(),4,0x00,0,0),"wyłącz");$("bulb").classList.add("off")};
+$("color").oninput=()=>{store("color",$("color").value);liveColor()};
+$("bright").oninput=()=>{store("bright",$("bright").value);liveColor()};
+["netName","netPass","dest"].forEach(id=>$(id).oninput=()=>store(id,$(id).value));
+$("copyLog").onclick=()=>{navigator.clipboard?.writeText($("log").textContent).then(()=>log("Skopiowano log")).catch(()=>{})};
+$("clearLog").onclick=()=>{$("log").textContent="Wyczyszczono."};
+
+/* ---------- sekwencja kolorów ---------- */
+const PRESETS={
+  "Tęcza":["#ff0000","#ff8000","#ffff00","#00ff00","#00ffff","#0000ff","#ff00ff"],
+  "Zachód słońca":["#ff2a00","#ff7a00","#ff3d6e","#8a1cff"],
+  "Ocean":["#0030ff","#00b4ff","#00ffd0","#0060a0"],
+  "Cyberpunk":["#ff00c8","#00f0ff","#7a00ff"],
+  "Ogień":["#ff1a00","#ff5a00","#ffa000","#ff3000"],
+  "Policja":["#ff0000","#0000ff"]
+};
+let seqColors=PRESETS["Tęcza"].slice(), seqTimer=null, seqStart=0, seqIdx=0, seqOrder=[], wakeLock=null;
+try{const s=JSON.parse(load("seqColors")||"null");if(Array.isArray(s)&&s.length)seqColors=s}catch(e){}
+
+const toRgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const toHex=a=>"#"+a.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+const mode=()=>document.querySelector('input[name=mode]:checked').value;
+
+function renderPresets(){
+  const box=$("presets");box.innerHTML="";
+  Object.entries(PRESETS).forEach(([name,cols])=>{
+    const b=document.createElement("button");b.className="preset";
+    b.innerHTML=`<i style="background:linear-gradient(90deg,${cols.join(",")})"></i>${name}`;
+    b.onclick=()=>{seqColors=cols.slice();saveSeq();renderChips()};box.append(b);
+  });
+}
+function renderChips(){
+  const box=$("chips");box.innerHTML="";
+  seqColors.forEach((c,i)=>{
+    const b=document.createElement("button");b.className="chip";b.style.background=c;
+    b.setAttribute("aria-label","Usuń kolor "+c);b.innerHTML="<span>×</span>";
+    b.onclick=()=>{if(seqColors.length>2){seqColors.splice(i,1);saveSeq();renderChips()}};
+    box.append(b);
+  });
+}
+function saveSeq(){store("seqColors",JSON.stringify(seqColors));seqOrder=[]}
+function highlight(i){[...$("chips").children].forEach((c,k)=>c.classList.toggle("now",k===i))}
+
+function pickNext(cur){
+  if(mode()!=="random") return (cur+1)%seqColors.length;
+  let n; do{n=Math.floor(Math.random()*seqColors.length)}while(n===cur&&seqColors.length>1); return n;
+}
+function seqTick(){
+  const dur=parseFloat($("speed").value)*1000;
+  let t=(performance.now()-seqStart)/dur;
+  if(seqIdx>=seqColors.length) seqIdx=0;
+  if(seqOrder[0]===undefined||seqOrder[0]>=seqColors.length) seqOrder=[seqIdx,pickNext(seqIdx)];
+  if(t>=1){seqIdx=seqOrder[1];seqOrder=[seqIdx,pickNext(seqIdx)];seqStart=performance.now();t=0;highlight(seqIdx);}
+  const a=toRgb(seqColors[seqOrder[0]]), b=toRgb(seqColors[seqOrder[1]]);
+  const k=mode()==="jump"?0:Math.min(Math.max(t,0),1);
+  const ease=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  const mix=a.map((v,i)=>v+(b[i]-v)*ease);
+  const hexNow=toHex(mix);
+  if(hexNow===seqTick.last) return;
+  seqTick.last=hexNow;
+  $("color").value=hexNow;paint();
+  const br=$("bright").value/100,[r,g,bl]=mix.map(v=>Math.round(v*br));
+  if(!seqTick.busy){seqTick.busy=true;send(lightCmd(dest(),0,r,g,bl),`sekw. ${r},${g},${bl}`).finally(()=>seqTick.busy=false)}
+}
+async function startSeq(){
+  if(!chDone) return;
+  seqIdx=0;seqOrder=[];seqTick.last=null;seqStart=performance.now();highlight(0);
+  seqTimer=setInterval(seqTick,120);
+  $("seqBtn").textContent="Stop sekwencji";$("seqBtn").classList.add("running");$("seqState").textContent="działa";
+  $("bulb").classList.remove("off");
+  try{wakeLock=await navigator.wakeLock?.request("screen")}catch(e){}
+}
+function stopSeq(){
+  clearInterval(seqTimer);seqTimer=null;highlight(-1);
+  $("seqBtn").textContent="Start sekwencji";$("seqBtn").classList.remove("running");$("seqState").textContent="zatrzymana";
+  try{wakeLock?.release()}catch(e){} wakeLock=null;
+}
+$("seqBtn").onclick=()=>seqTimer?stopSeq():startSeq();
+$("addBtn").onclick=()=>{if(seqColors.length<16){seqColors.push($("addColor").value);saveSeq();renderChips()}};
+$("speed").oninput=()=>{$("spdVal").textContent=$("speed").value.replace(".",",")+" s";store("speed",$("speed").value)};
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{store("mode",r.value);seqOrder=[]});
+// ręczny wybór koloru albo wł/wył przerywa sekwencję
+["color"].forEach(id=>$(id).addEventListener("input",()=>{if(seqTimer)stopSeq()}));
+["on","off"].forEach(id=>$(id).addEventListener("click",()=>{if(seqTimer)stopSeq()}));
+$("swatches").addEventListener("click",()=>{if(seqTimer)stopSeq()},true);
+document.addEventListener("visibilitychange",async()=>{if(seqTimer&&document.visibilityState==="visible"){try{wakeLock=await navigator.wakeLock?.request("screen")}catch(e){}}});
+
+["color","bright","netName","netPass","dest","speed"].forEach(id=>{const v=load(id);if(v!==null)$(id).value=v});
+{const m=load("mode");const r=m&&document.querySelector(`input[name=mode][value="${m}"]`);if(r)r.checked=true}
+$("spdVal").textContent=$("speed").value.replace(".",",")+" s";
+renderPresets();renderChips();
+$("autoConn").checked=load("auto")!=="0";
+autoStart();
+
+/* ---------- aplikacja (PWA) ---------- */
+if("serviceWorker" in navigator&&window.isSecureContext&&location.protocol!=="file:"){
+  navigator.serviceWorker.register("sw.js").catch(e=>log("Tryb offline niedostępny: "+e.message));
+}
+let installEvt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;$("installBtn").hidden=false});
+$("installBtn").onclick=async()=>{
+  if(!installEvt) return;
+  installEvt.prompt();
+  const r=await installEvt.userChoice.catch(()=>null);
+  if(r?.outcome==="accepted") $("installBtn").hidden=true;
+  installEvt=null;
+};
+window.addEventListener("appinstalled",()=>{$("installBtn").hidden=true;log("Zainstalowano Aura Lab")});
+paint();
+if(!navigator.bluetooth)status("Brak Web Bluetooth w tej przeglądarce. Otwórz w Chrome lub Edge.","err");
+window.__aura={networkKey,buildPacket,lightCmd};
+</script>
+</body>
+</html>
